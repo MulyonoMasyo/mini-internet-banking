@@ -52,3 +52,7 @@ php artisan migrate:fresh --seed
 npm install && npm run build
 php artisan serve
 ```
+
+# Mini Internet Banking — End-to-End QA & Banking Domain Portfolio
+
+![Playwright E2E Tests](https://github.com/MulyonoMasyo/mini-internet-banking/actions/workflows/playwright.yml/badge.svg)
