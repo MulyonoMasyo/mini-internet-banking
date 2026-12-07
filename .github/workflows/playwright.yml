@@ -1,0 +1,79 @@
+name: Playwright E2E Banking Tests
+
+# 1. Kapan robot CI/CD ini harus bekerja?
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # Memungkinkan kamu menekan tombol "Run workflow" manual di GitHub
+
+jobs:
+  e2e-testing:
+    name: Jalankan Laravel & Playwright Suite
+    # Gunakan komputer virtual Linux Ubuntu gratis dari GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+      # Langkah A: Ambil seluruh kode proyek dari repositori GitHub kamu
+      - name: Checkout Kode Repositori
+        uses: actions/checkout@v4
+
+      # Langkah B: Siapkan PHP 8.2 beserta ekstensi SQLite untuk Laravel
+      - name: Setup PHP & SQLite
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mbstring, xml, ctype, json, bcmath, sqlite3, pdo_sqlite
+
+      # Langkah C: Install library Laravel & siapkan database awal
+      - name: Setup Aplikasi Laravel & Database Seeder
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate:fresh --seed
+
+      # Langkah D: Siapkan Node.js & build tampilan CSS/JS Laravel (Vite)
+      - name: Setup Node.js & Build Frontend Laravel
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build Asset Vite Laravel
+        run: |
+          npm install
+          npm run build
+
+      # Langkah E: Nyalakan server Laravel di latar belakang (background)
+      - name: Jalankan Server Laravel
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 &
+          sleep 3
+
+      # Langkah F: Install Playwright & browser Chromium di folder e2e-playwright
+      - name: Install Dependencies Playwright
+        working-directory: e2e-playwright
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      # Langkah G: Eksekusi 5 Skenario Pengujian Otomatis
+      - name: Jalankan E2E Test Playwright
+        working-directory: e2e-playwright
+        run: npx playwright test
+
+      # Langkah H: Rakit & simpan file Allure Report agar bisa di-download dari GitHub
+      - name: Generate Allure Report
+        if: always()
+        working-directory: e2e-playwright
+        run: npx allure generate allure-results --clean -o allure-report
+
+      - name: Upload Laporan Allure ke GitHub Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-banking-report
+          path: e2e-playwright/allure-report
+          retention-days: 14

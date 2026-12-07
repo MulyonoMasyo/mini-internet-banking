@@ -21,7 +21,7 @@ module.exports = defineConfig({
     baseURL: 'http://127.0.0.1:8000',
 
     // Tampilkan browser saat tes berjalan (ubah ke true jika ingin berjalan di belakang layar)
-    headless: false,
+    headless: !!process.env.CI,
 
     // Otomatis ambil screenshot jika ada tes yang gagal (muncul di laporan Allure)
     screenshot: 'only-on-failure',
